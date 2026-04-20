@@ -6,7 +6,7 @@ import { extractPost } from '@/extract/extractor';
 import { loadSettings, onSettingsChange } from '@/lib/settings';
 import type { Settings } from '@/lib/types';
 import { DEFAULT_SETTINGS } from '@/lib/types';
-import { saveToDownloads, saveToClipboard, saveToFolder } from './save';
+import { saveToDownloads, saveToClipboard } from './save';
 
 let currentSettings: Settings = DEFAULT_SETTINGS;
 
@@ -30,8 +30,6 @@ async function main(): Promise<void> {
         const captured = extractPost(post);
         const result = currentSettings.saveTarget === 'clipboard'
           ? await saveToClipboard(captured, currentSettings)
-          : currentSettings.saveTarget === 'folder'
-          ? await saveToFolder(captured, currentSettings)
           : await saveToDownloads(captured, currentSettings);
 
         if (result.ok && captured.captureFailed) {
