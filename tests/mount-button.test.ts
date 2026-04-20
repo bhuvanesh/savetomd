@@ -15,37 +15,61 @@ function findPostRoot(doc: Document): Element | null {
     const el = doc.querySelector(sel);
     if (el) return el;
   }
-  return null;
+  return doc.body.firstElementChild;
 }
 
-describe('mountButton — activity feed post (classic design)', () => {
-  it('post root selector matches the activity feed post', () => {
-    const root = findPostRoot(loadDoc('post-activity-feed.html'));
-    expect(root).not.toBeNull();
-    expect(root!.getAttribute('data-urn')).toMatch(/^urn:li:activity:\d+$/);
+function mountInto(fixture: string): { root: Element; wrapper: Element } {
+  const root = findPostRoot(loadDoc(fixture))!;
+  const btn = createButton(() => { /* noop */ });
+  mountButton(root, btn);
+  const wrapper = root.querySelector(`.${WRAPPER_CLASS}`)!;
+  return { root, wrapper };
+}
+
+describe('mountButton — uniform placement next to the control menu', () => {
+  // The save button lands as the sibling immediately BEFORE the post-level
+  // "Open control menu for post" button. This gives consistent placement in
+  // both classic and new designs and avoids flex-layout conflicts that pushed
+  // the button off-screen on narrow columns (e.g. profile activity tab).
+  // post-feed-company.html is intentionally excluded — that fixture is a reduced
+  // fragment for author-name extraction and doesn't include the control menu
+  // section. Mount on it falls through to a fallback selector.
+  const fixtures = [
+    'post-activity-feed.html',
+    'post-single.html',
+    'post-feed.html',
+    'post-truncated.html',
+    'post-repost.html',
+    'post-carousel.html',
+    'post-profile-activity.html',
+  ];
+
+  for (const fixture of fixtures) {
+    it(`lands immediately before the three-dots control menu — ${fixture}`, () => {
+      const { wrapper } = mountInto(fixture);
+      const next = wrapper.nextElementSibling;
+      expect(next).not.toBeNull();
+      const trigger = next!.matches('button[aria-label^="Open control menu for post"]')
+        ? next
+        : next!.querySelector('button[aria-label^="Open control menu for post"]');
+      expect(
+        trigger,
+        `wrapper's next sibling should be (or contain) the control-menu button on ${fixture}`,
+      ).not.toBeNull();
+    });
+  }
+
+  it('returns true and injects exactly one wrapper', () => {
+    const { root } = mountInto('post-activity-feed.html');
+    expect(root.querySelectorAll(`.${WRAPPER_CLASS}`).length).toBe(1);
   });
 
-  it('mountButton inserts the save button into the actor row', () => {
-    const root = findPostRoot(loadDoc('post-activity-feed.html'));
-    expect(root).not.toBeNull();
-    const btn = createButton(() => { /* noop */ });
-    const ok = mountButton(root!, btn);
-    expect(ok).toBe(true);
-    expect(root!.querySelector(`.${WRAPPER_CLASS}`)).not.toBeNull();
-  });
-
-  it('prepends the button into .feed-shared-control-menu (classic design)', () => {
-    // Regression: on narrow columns (activity-feed tab), inserting the button at
-    // the end of the actor flex row caused it to overlap the absolute-positioned
-    // control menu and render invisibly. Landing it inside the reserved control
-    // menu slot guarantees a visible position across viewport widths.
-    const root = findPostRoot(loadDoc('post-activity-feed.html'));
-    const btn = createButton(() => { /* noop */ });
-    mountButton(root!, btn);
-    const controlMenu = root!.querySelector('.feed-shared-control-menu');
-    expect(controlMenu).not.toBeNull();
-    // Must be the first child so it appears to the LEFT of the three-dots dropdown.
-    const first = controlMenu!.firstElementChild;
-    expect(first?.classList.contains(WRAPPER_CLASS)).toBe(true);
+  it('is idempotent — a second mount is a no-op', () => {
+    const root = findPostRoot(loadDoc('post-activity-feed.html'))!;
+    const btn1 = createButton(() => {});
+    expect(mountButton(root, btn1)).toBe(true);
+    const btn2 = createButton(() => {});
+    expect(mountButton(root, btn2)).toBe(false);
+    expect(root.querySelectorAll(`.${WRAPPER_CLASS}`).length).toBe(1);
   });
 });

@@ -5,6 +5,12 @@ const CSS = `
 .${WRAPPER_CLASS} {
   display: inline-flex;
   align-items: center;
+  /* Match LinkedIn's three-dots button height (40px) so our pill's visual
+     center aligns with the control-menu icon regardless of whether the
+     enclosing flex row is a short social-proof banner or a tall multi-line
+     actor header. Using min-height (not align-self:center) avoids the pill
+     drifting to the middle of a 100px-tall row in standalone posts. */
+  min-height: 40px;
   margin-right: 6px;
   position: relative;
   z-index: 1;

@@ -21,26 +21,31 @@ export function createButton(onClick: (btn: HTMLElement) => void): HTMLElement {
 }
 
 // Mount strategies, tried in order. The first matching target wins.
-// - 'prepend': insert button as the first child of the target element.
+// - 'before':  insert button as a sibling immediately before the target.
 // - 'after':   insert button as a sibling immediately after the target.
 //
-// The control-menu target is tried first on classic-design posts because it is
-// LinkedIn's reserved top-right slot (next to the three-dots menu). Inserting at
-// the end of the actor flex row is unreliable on narrow columns (e.g. the activity
-// feed tab), where the meta div's flex-grow pushes the button into the space
-// claimed by the absolutely-positioned control menu — clipping it from view.
-const INSERT_TARGETS: { selector: string; mode: 'prepend' | 'after' }[] = [
-  // Classic design: top-right control-menu slot, next to the three-dots button.
-  { selector: '.feed-shared-control-menu', mode: 'prepend' },
-  // Classic design actor header area (fallback for layouts without the control menu).
+// The primary target is the post-level three-dots "Open control menu" button.
+// It is present in both classic and new designs, always sits at the top-right
+// of the post header, and has dedicated layout space. Inserting our button
+// immediately before it lands us in LinkedIn's native controls slot, which:
+//   - gives consistent visual placement across classic and new designs,
+//   - avoids flex-layout conflicts inside the actor row (where meta's
+//     flex-grow could push the button off narrow columns like the profile
+//     activity tab), and
+//   - keeps the button visible regardless of author headline length.
+// The remaining entries are fallbacks for post variants without a control menu.
+const INSERT_TARGETS: { selector: string; mode: 'before' | 'after' }[] = [
+  // Primary: left of the three-dots control menu button (both designs).
+  { selector: 'button[aria-label^="Open control menu for post"]', mode: 'before' },
+  // Fallback — classic design actor header area.
   { selector: '.feed-shared-actor .feed-shared-actor__meta', mode: 'after' },
   { selector: '.update-components-actor__meta', mode: 'after' },
   { selector: '.update-components-actor__container', mode: 'after' },
   { selector: '.feed-shared-actor', mode: 'after' },
-  // New design actor row — sibling of the actor anchor.
+  // Fallback — new design actor row, sibling of the actor anchor.
   { selector: "a[componentkey^='auto-component-'][href*='/in/']", mode: 'after' },
   { selector: "a[componentkey^='auto-component-'][href*='/company/']", mode: 'after' },
-  // Single-post page (classic) — header area.
+  // Fallback — single-post page (classic) header area.
   { selector: '.update-components-header__left-container', mode: 'after' },
   { selector: '.update-v2-social-activity__actor', mode: 'after' },
 ];
@@ -50,15 +55,10 @@ export function mountButton(post: Element, button: HTMLElement): boolean {
   for (const { selector, mode } of INSERT_TARGETS) {
     let target: Element | null;
     try { target = post.querySelector(selector); } catch { continue; }
-    if (!target) continue;
-    if (mode === 'prepend') {
-      target.insertBefore(button, target.firstChild);
-      return true;
-    }
-    if (target.parentElement) {
-      target.parentElement.insertBefore(button, target.nextSibling);
-      return true;
-    }
+    if (!target?.parentElement) continue;
+    const anchor = mode === 'before' ? target : target.nextSibling;
+    target.parentElement.insertBefore(button, anchor);
+    return true;
   }
   post.insertBefore(button, post.firstChild);
   return true;
