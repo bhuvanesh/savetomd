@@ -24,6 +24,11 @@ export const SELECTORS = {
     ".feed-shared-actor__name",
     // New design: the first <p> inside the aria-labelled profile div (deep descendant fine)
     "a[componentkey^='auto-component-'] [aria-label*='Profile'] p",
+    // New design company/page author — no "Premium Profile 3rd+" aria-label is present
+    // on company posts, so we scope by the /company/ href instead. The first <p> in
+    // document order inside the anchor's content is the company name; the subsequent
+    // <p> holds the relative-time + globe icon.
+    "a[componentkey^='auto-component-'][href*='/company/'] p",
   ],
   authorLink: [
     // Classic

@@ -36,6 +36,16 @@ describe('extractPost — author & identity (new design)', () => {
     expect(p.author.url).toMatch(/^https:\/\/www\.linkedin\.com\/(in|company)\//);
     expect(p.author.url).not.toMatch(/miniProfileUrn/);
   });
+
+  it('extracts author name and url for a company/page post (new design)', () => {
+    // Regression: company/page posts lack the `aria-label="<Name> Premium Profile 3rd+"`
+    // wrapper that personal profiles have, so the author name selector that relied on
+    // `[aria-label*='Profile']` returned empty for company authors. This dropped the
+    // {author}/ subfolder when saving — see user-report on Managerkind post.
+    const p = extractPost(loadRoot('post-feed-company.html'));
+    expect(p.author.name).toBe('Managerkind');
+    expect(p.author.url).toBe('https://www.linkedin.com/company/managerkind/posts/');
+  });
 });
 
 describe('extractPost — author & identity (classic design)', () => {
