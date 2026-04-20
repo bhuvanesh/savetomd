@@ -20,28 +20,42 @@ export function createButton(onClick: (btn: HTMLElement) => void): HTMLElement {
   return wrapper;
 }
 
-// Selectors for where to mount the button inside a post card — tried in order.
-// These target the author/header area across both the new and classic designs.
-const INSERT_TARGET_SELECTORS = [
-  // Classic design actor meta area
-  '.feed-shared-actor .feed-shared-actor__meta',
-  '.update-components-actor__meta',
-  '.update-components-actor__container',
-  '.feed-shared-actor',
-  // New design actor row — look for the parent of the actor anchor
-  "a[componentkey^='auto-component-'][href*='/in/']",
-  "a[componentkey^='auto-component-'][href*='/company/']",
-  // Single-post page (classic) — header area
-  '.update-components-header__left-container',
-  '.update-v2-social-activity__actor',
+// Mount strategies, tried in order. The first matching target wins.
+// - 'prepend': insert button as the first child of the target element.
+// - 'after':   insert button as a sibling immediately after the target.
+//
+// The control-menu target is tried first on classic-design posts because it is
+// LinkedIn's reserved top-right slot (next to the three-dots menu). Inserting at
+// the end of the actor flex row is unreliable on narrow columns (e.g. the activity
+// feed tab), where the meta div's flex-grow pushes the button into the space
+// claimed by the absolutely-positioned control menu — clipping it from view.
+const INSERT_TARGETS: { selector: string; mode: 'prepend' | 'after' }[] = [
+  // Classic design: top-right control-menu slot, next to the three-dots button.
+  { selector: '.feed-shared-control-menu', mode: 'prepend' },
+  // Classic design actor header area (fallback for layouts without the control menu).
+  { selector: '.feed-shared-actor .feed-shared-actor__meta', mode: 'after' },
+  { selector: '.update-components-actor__meta', mode: 'after' },
+  { selector: '.update-components-actor__container', mode: 'after' },
+  { selector: '.feed-shared-actor', mode: 'after' },
+  // New design actor row — sibling of the actor anchor.
+  { selector: "a[componentkey^='auto-component-'][href*='/in/']", mode: 'after' },
+  { selector: "a[componentkey^='auto-component-'][href*='/company/']", mode: 'after' },
+  // Single-post page (classic) — header area.
+  { selector: '.update-components-header__left-container', mode: 'after' },
+  { selector: '.update-v2-social-activity__actor', mode: 'after' },
 ];
 
 export function mountButton(post: Element, button: HTMLElement): boolean {
   if (post.querySelector(`.${WRAPPER_CLASS}`)) return false;
-  for (const sel of INSERT_TARGET_SELECTORS) {
+  for (const { selector, mode } of INSERT_TARGETS) {
     let target: Element | null;
-    try { target = post.querySelector(sel); } catch { continue; }
-    if (target?.parentElement) {
+    try { target = post.querySelector(selector); } catch { continue; }
+    if (!target) continue;
+    if (mode === 'prepend') {
+      target.insertBefore(button, target.firstChild);
+      return true;
+    }
+    if (target.parentElement) {
       target.parentElement.insertBefore(button, target.nextSibling);
       return true;
     }
