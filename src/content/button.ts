@@ -31,6 +31,9 @@ const INSERT_TARGET_SELECTORS = [
   // New design actor row — look for the parent of the actor anchor
   "a[componentkey^='auto-component-'][href*='/in/']",
   "a[componentkey^='auto-component-'][href*='/company/']",
+  // Single-post page (classic) — header area
+  '.update-components-header__left-container',
+  '.update-v2-social-activity__actor',
 ];
 
 export function mountButton(post: Element, button: HTMLElement): boolean {
