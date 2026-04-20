@@ -28,7 +28,6 @@ export default defineConfig({
     target: 'es2022',
     rollupOptions: {
       input: {
-        content: resolve(__dirname, 'src/content/index.ts'),
         background: resolve(__dirname, 'src/background/index.ts'),
         panel: resolve(__dirname, 'src/panel/index.html'),
       },
