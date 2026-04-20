@@ -1,4 +1,4 @@
-import { installStyles } from './styles';
+import { installStyles, BUTTON_CLASS } from './styles';
 import { observePosts } from './observer';
 import { createButton, mountButton } from './button';
 import { flashState, setButtonState } from './toast';
@@ -49,3 +49,36 @@ async function main(): Promise<void> {
 }
 
 void main();
+
+let hoveredPost: Element | null = null;
+
+document.addEventListener('mouseover', (e) => {
+  const target = e.target as Element | null;
+  const post = target?.closest?.('[role="listitem"][componentkey^="expanded"], .feed-shared-update-v2[data-urn], .feed-shared-update-v2');
+  if (post) hoveredPost = post;
+});
+
+document.addEventListener('mouseout', (e) => {
+  const related = (e as MouseEvent).relatedTarget as Element | null;
+  if (!related) { hoveredPost = null; return; }
+  if (!related.closest?.('[role="listitem"][componentkey^="expanded"], .feed-shared-update-v2[data-urn], .feed-shared-update-v2')) {
+    hoveredPost = null;
+  }
+});
+
+function postAtViewportCenter(): Element | null {
+  const centerX = window.innerWidth / 2;
+  const centerY = window.innerHeight / 2;
+  const el = document.elementFromPoint(centerX, centerY);
+  return el?.closest(
+    '[role="listitem"][componentkey^="expanded"], .feed-shared-update-v2[data-urn], .feed-shared-update-v2',
+  ) ?? null;
+}
+
+chrome.runtime.onMessage.addListener((msg: { type?: string }) => {
+  if (msg?.type !== 'savetomd/shortcut') return;
+  const post = hoveredPost ?? postAtViewportCenter();
+  if (!post) return;
+  const btn = post.querySelector(`.${BUTTON_CLASS}`) as HTMLElement | null;
+  if (btn) btn.click();
+});
