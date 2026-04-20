@@ -24,7 +24,7 @@ chrome.runtime.onMessage.addListener((msg: unknown, _sender, sendResponse) => {
       sendResponse({ ok: false, reason: 'no_handle' } satisfies WriteResponse);
       return;
     }
-    if (!(await verifyPermission(handle, false))) {
+    if (!(await verifyPermission(handle, true))) {
       chrome.action.setBadgeText({ text: '!' }).catch(() => {});
       chrome.action.setBadgeBackgroundColor({ color: '#b3261e' }).catch(() => {});
       sendResponse({ ok: false, reason: 'folder_revoked' } satisfies WriteResponse);
