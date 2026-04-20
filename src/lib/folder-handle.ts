@@ -7,8 +7,14 @@ export async function storeHandle(handle: FileSystemDirectoryHandle): Promise<vo
 }
 
 export async function readHandle(): Promise<FileSystemDirectoryHandle | null> {
-  const h = await get<FileSystemDirectoryHandle>(KEY);
-  return h ?? null;
+  try {
+    const h = await get<FileSystemDirectoryHandle>(KEY);
+    console.info('[SaveToMD] readHandle →', h ? `handle (name="${h.name}")` : 'null');
+    return h ?? null;
+  } catch (err) {
+    console.error('[SaveToMD] readHandle threw:', err);
+    return null;
+  }
 }
 
 export async function clearHandle(): Promise<void> {
@@ -28,9 +34,18 @@ export async function verifyPermission(
 ): Promise<boolean> {
   const h = handle as HandleWithPerms;
   const opts = { mode: 'readwrite' as const };
-  if ((await h.queryPermission(opts)) === 'granted') return true;
-  if (!interactive) return false;
-  return (await h.requestPermission(opts)) === 'granted';
+  try {
+    const current = await h.queryPermission(opts);
+    console.info('[SaveToMD] verifyPermission queryPermission →', current, '(interactive:', interactive, ')');
+    if (current === 'granted') return true;
+    if (!interactive) return false;
+    const requested = await h.requestPermission(opts);
+    console.info('[SaveToMD] verifyPermission requestPermission →', requested);
+    return requested === 'granted';
+  } catch (err) {
+    console.error('[SaveToMD] verifyPermission threw:', err);
+    return false;
+  }
 }
 
 export async function writeFile(

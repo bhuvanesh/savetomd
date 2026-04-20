@@ -46,17 +46,19 @@ export async function saveToFolder(post: CapturedPost, settings: Settings): Prom
       filename,
       contents,
     });
+    console.info('[SaveToMD] content: SW responded', resp);
   } catch (err) {
     console.error('[SaveToMD] sendMessage to SW failed', err);
     resp = { ok: false, reason: 'write_failed' };
   }
   if (resp?.ok) return { ok: true, filename: resp.filename ?? filename, target: 'folder' };
   if (resp?.reason === 'no_handle' || resp?.reason === 'folder_revoked') {
-    // SW already set the badge; fall back to Downloads.
+    console.warn('[SaveToMD] content: falling back to Downloads, reason=', resp.reason);
     const fallback = await saveToDownloads(post, settings);
     return fallback.ok
       ? { ok: true, filename: fallback.filename, target: 'downloads' }
       : { ok: false, reason: 'folder_revoked', filename };
   }
+  console.warn('[SaveToMD] content: unexpected response, returning write_failed');
   return { ok: false, reason: 'write_failed', filename };
 }

@@ -15,16 +15,20 @@ chrome.runtime.onMessage.addListener((msg: unknown, _sender, sendResponse) => {
   const m = msg as { type?: string };
   if (m.type !== 'savetomd/write-to-folder') return false;
 
+  console.info('[SaveToMD] SW received savetomd/write-to-folder');
   const req = msg as WriteToFolderMsg;
   (async (): Promise<void> => {
     const handle = await readHandle();
     if (!handle) {
+      console.info('[SaveToMD] SW: no_handle — folder never picked or IDB empty');
       chrome.action.setBadgeText({ text: '!' }).catch(() => {});
       chrome.action.setBadgeBackgroundColor({ color: '#b3261e' }).catch(() => {});
       sendResponse({ ok: false, reason: 'no_handle' } satisfies WriteResponse);
       return;
     }
-    if (!(await verifyPermission(handle, true))) {
+    const ok = await verifyPermission(handle, true);
+    if (!ok) {
+      console.info('[SaveToMD] SW: folder_revoked — permission not granted');
       chrome.action.setBadgeText({ text: '!' }).catch(() => {});
       chrome.action.setBadgeBackgroundColor({ color: '#b3261e' }).catch(() => {});
       sendResponse({ ok: false, reason: 'folder_revoked' } satisfies WriteResponse);
@@ -32,6 +36,7 @@ chrome.runtime.onMessage.addListener((msg: unknown, _sender, sendResponse) => {
     }
     try {
       const finalName = await writeFile(handle, req.filename, req.contents);
+      console.info('[SaveToMD] SW: wrote file', finalName);
       chrome.action.setBadgeText({ text: '' }).catch(() => {});
       sendResponse({ ok: true, filename: finalName } satisfies WriteResponse);
     } catch (err) {

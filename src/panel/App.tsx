@@ -42,12 +42,14 @@ export function App() {
       const handle: FileSystemDirectoryHandle = await (window as unknown as {
         showDirectoryPicker: (opts: { mode: 'readwrite' }) => Promise<FileSystemDirectoryHandle>;
       }).showDirectoryPicker({ mode: 'readwrite' });
+      console.info('[SaveToMD] panel: picked folder', handle.name);
       await storeHandle(handle);
+      console.info('[SaveToMD] panel: handle stored in IDB');
       setFolderName(handle.name);
       await update({ saveTarget: 'folder' });
+      console.info('[SaveToMD] panel: settings saved, saveTarget=folder');
       await clearBadge();
     } catch (err) {
-      // User canceled the picker — leave state alone
       console.info('[SaveToMD] folder picker canceled', err);
     }
   }
