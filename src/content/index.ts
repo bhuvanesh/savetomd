@@ -6,6 +6,7 @@ import { extractPost } from '@/extract/extractor';
 import { loadSettings, onSettingsChange } from '@/lib/settings';
 import type { Settings } from '@/lib/types';
 import { DEFAULT_SETTINGS } from '@/lib/types';
+import { saveToDownloads, saveToClipboard, saveToFolder } from './save';
 
 let currentSettings: Settings = DEFAULT_SETTINGS;
 
@@ -22,14 +23,23 @@ async function main(): Promise<void> {
   installStyles();
   observePosts((post) => {
     if (post.closest('.savetomd-ignored')) return;
-    const button = createButton((btn) => {
+    const button = createButton(async (btn) => {
       setButtonState(btn, 'busy');
       try {
         const captured = extractPost(post);
-        console.info('[SaveToMD] captured', captured);
-        flashState(btn, 'ok', 'Saved (stub — wiring in Task 16)');
+        const result = currentSettings.saveTarget === 'clipboard'
+          ? await saveToClipboard(captured, currentSettings)
+          : currentSettings.saveTarget === 'folder'
+          ? await saveToFolder(captured, currentSettings)
+          : await saveToDownloads(captured, currentSettings);
+
+        if (result.ok && captured.captureFailed) {
+          flashState(btn, 'err', 'Partial capture — URL only');
+        } else {
+          flashState(btn, result.ok ? 'ok' : 'err', result.ok ? undefined : 'Save failed');
+        }
       } catch (err) {
-        console.error('[SaveToMD] capture failed', err);
+        console.error('[SaveToMD] save failed', err);
         flashState(btn, 'err', 'Capture failed');
       }
     });
