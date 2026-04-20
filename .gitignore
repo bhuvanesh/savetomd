@@ -4,3 +4,5 @@ dist/
 *.log
 .vite/
 coverage/
+savetomd-*.zip
+public/icon-*.png
