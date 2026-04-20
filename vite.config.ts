@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import { manifestPlugin } from './manifest.config';
 
 export default defineConfig({
+  base: './',
   plugins: [preact(), manifestPlugin()],
   resolve: { alias: { '@': resolve(__dirname, 'src') } },
   build: {
@@ -20,10 +21,7 @@ export default defineConfig({
       output: {
         entryFileNames: (chunk) => (chunk.name === 'panel' ? 'panel/index.js' : '[name].js'),
         chunkFileNames: 'chunks/[name]-[hash].js',
-        assetFileNames: (info) => {
-          if (info.name?.endsWith('.html')) return 'panel/index.html';
-          return 'assets/[name]-[hash][extname]';
-        },
+        assetFileNames: 'assets/[name]-[hash][extname]',
       },
     },
   },

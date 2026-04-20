@@ -1,5 +1,5 @@
 import type { Plugin } from 'vite';
-import { writeFileSync, mkdirSync, renameSync, rmdirSync, existsSync } from 'node:fs';
+import { writeFileSync, readFileSync, mkdirSync, renameSync, rmdirSync, existsSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 
 export const manifest = {
@@ -25,6 +25,10 @@ export const manifest = {
     },
   },
   icons: { '16': 'icon-16.png', '48': 'icon-48.png', '128': 'icon-128.png' },
+// NOTE: `satisfies chrome.runtime.ManifestV3` would be ideal here but
+// manifest.config.ts is compiled under tsconfig.node.json which sets
+// `types: ["node"]`, so the `chrome` namespace is not in scope for this file.
+// The shape is validated at runtime via the manifest plugin.
 } as const;
 
 export function manifestPlugin(): Plugin {
@@ -39,9 +43,18 @@ export function manifestPlugin(): Plugin {
       if (existsSync(src)) {
         mkdirSync(dirname(dest), { recursive: true });
         renameSync(src, dest);
+        // base:'./' generates paths relative to the original src location (dist/src/panel/).
+        // After moving one level up to dist/panel/, strip one leading '../' segment so
+        // paths resolve correctly from the final location.
+        const html = readFileSync(dest, 'utf-8');
+        writeFileSync(dest, html.replace(/(src|href)="\.\.\/\.\.\//g, '$1="../'));
         // Remove the now-empty mirrored source dirs
         try { rmdirSync(resolve('dist/src/panel')); } catch { /* ignore */ }
         try { rmdirSync(resolve('dist/src')); } catch { /* ignore */ }
+      } else if (!existsSync(dest)) {
+        throw new Error(
+          `[savetomd-manifest] Expected HTML at ${src} or ${dest} — Vite output structure may have changed`,
+        );
       }
     },
   };
