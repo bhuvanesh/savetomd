@@ -32,6 +32,7 @@ chrome.runtime.onMessage.addListener((msg: unknown, _sender, sendResponse) => {
     }
     try {
       const finalName = await writeFile(handle, req.filename, req.contents);
+      chrome.action.setBadgeText({ text: '' }).catch(() => {});
       sendResponse({ ok: true, filename: finalName } satisfies WriteResponse);
     } catch (err) {
       console.error('[SaveToMD] folder write failed', err);
