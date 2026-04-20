@@ -18,6 +18,7 @@ function applyVisibility(): void {
 }
 
 async function main(): Promise<void> {
+  performance.mark('savetomd-init-start');
   currentSettings = await loadSettings();
   onSettingsChange((s) => { currentSettings = s; applyVisibility(); });
   installStyles();
@@ -46,6 +47,8 @@ async function main(): Promise<void> {
     post.setAttribute('data-savetomd-hover', currentSettings.buttonVisibility === 'hover' ? '1' : '0');
     mountButton(post, button);
   });
+  performance.mark('savetomd-init-end');
+  performance.measure('savetomd-init', 'savetomd-init-start', 'savetomd-init-end');
 }
 
 void main();
