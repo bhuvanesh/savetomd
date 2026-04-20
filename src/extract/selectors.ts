@@ -109,6 +109,12 @@ export const SELECTORS = {
     '.update-components-image img',
     '.feed-shared-image img',
   ],
+  // Document carousel slides: each rendered slide is an <img src="...feedshare-document-images...">
+  // inside a [componentkey^='document-container-'] wrapper. Unloaded slides use a loader <div> with no <img>.
+  mediaDocumentImage: [
+    "[componentkey^='document-container-'] img[src*='feedshare-document-images']",
+    "img[src*='feedshare-document-images']",
+  ],
   mediaVideo: [
     '.update-components-video video',
     '.feed-shared-linkedin-video video',

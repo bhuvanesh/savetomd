@@ -203,9 +203,19 @@ function readPostedAt(root: Element): { postedAt?: string; postedAtRaw?: string 
 }
 
 function readMedia(root: Element) {
-  const media: { type: 'image' | 'video'; url: string; alt?: string }[] = [];
+  const media: { type: 'image' | 'video' | 'document'; url: string; alt?: string }[] = [];
   const seen = new Set<string>();
 
+  for (const sel of SELECTORS.mediaDocumentImage) {
+    try {
+      for (const img of root.querySelectorAll<HTMLImageElement>(sel)) {
+        const src = img.getAttribute('src') ?? '';
+        if (!src || seen.has(src)) continue;
+        seen.add(src);
+        media.push({ type: 'document', url: src });
+      }
+    } catch { /* skip */ }
+  }
   for (const sel of SELECTORS.mediaImage) {
     try {
       for (const img of root.querySelectorAll<HTMLImageElement>(sel)) {

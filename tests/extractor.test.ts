@@ -151,4 +151,15 @@ describe('extractPost — media', () => {
     // Media is allowed to be absent OR an empty list
     expect(p.media === undefined || p.media.length === 0).toBe(true);
   });
+
+  it('detects document carousel slides as type=document on new-design carousel post', () => {
+    const p = extractPost(loadRoot('post-carousel.html'));
+    expect(p.media).toBeDefined();
+    // Seven loaded slides in the fixture — the remaining <li> entries are loader placeholders with no <img>.
+    expect(p.media!.length).toBeGreaterThanOrEqual(7);
+    for (const m of p.media!) {
+      expect(m.type).toBe('document');
+      expect(m.url).toMatch(/feedshare-document-images/);
+    }
+  });
 });
