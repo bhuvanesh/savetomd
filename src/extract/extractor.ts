@@ -1,6 +1,7 @@
 import type { CapturedPost } from '@/lib/types';
 import { firstMatch, SELECTORS } from './selectors';
 import { extractBodyText } from './see-more';
+import { detectRepost } from './repost';
 
 const URN_RE = /urn:li:activity:(\d+)/;
 
@@ -126,18 +127,131 @@ function nowIsoLocal(): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}${sign}${hh}:${mm}`;
 }
 
+function parseCount(raw: string | null | undefined): number | undefined {
+  if (!raw) return undefined;
+  const cleaned = raw.trim().replace(/,/g, '').toLowerCase();
+  // Accepts forms like "163", "163 reactions", "1,234 comments", "1.2k reposts"
+  const m = cleaned.match(/([\d.]+)\s*([km]?)/);
+  if (!m) return undefined;
+  const n = parseFloat(m[1]!);
+  if (!Number.isFinite(n)) return undefined;
+  const mult = m[2] === 'k' ? 1000 : m[2] === 'm' ? 1_000_000 : 1;
+  return Math.round(n * mult);
+}
+
+function readEngagementNewDesign(root: Element): { reactions: number; comments: number; reposts: number } | null {
+  // Find span._4aa4390f repeated 3x in order: reactions, comments, reposts.
+  // But the LI comments in the replies may also use this class. Scope narrowly:
+  // These labels sit in the social activity bar of the specific post.
+  const labels = root.querySelectorAll('span._4aa4390f');
+  if (labels.length === 0) return null;
+  // The first three labels (scoped under the post root) that match "N reactions|comments|reposts" are the counts.
+  let r = 0, c = 0, rp = 0;
+  let gotR = false, gotC = false, gotRp = false;
+  for (const s of labels) {
+    const txt = (s.textContent ?? '').trim().toLowerCase();
+    if (!gotR && /reaction/.test(txt))   { r  = parseCount(txt) ?? 0; gotR  = true; continue; }
+    if (!gotC && /comment/.test(txt))    { c  = parseCount(txt) ?? 0; gotC  = true; continue; }
+    if (!gotRp && /repost/.test(txt))    { rp = parseCount(txt) ?? 0; gotRp = true; continue; }
+    if (gotR && gotC && gotRp) break;
+  }
+  if (!gotR && !gotC && !gotRp) return null;
+  return { reactions: r, comments: c, reposts: rp };
+}
+
+function readEngagementClassic(root: Element): { reactions: number; comments: number; reposts: number } | null {
+  const reactionsEl = firstMatch(root, 'reactionsCount');
+  const reactionsText = reactionsEl?.getAttribute('aria-label') ?? reactionsEl?.textContent ?? null;
+  const commentsEl = firstMatch(root, 'commentsCount');
+  const repostsEl = firstMatch(root, 'repostsCount');
+  const reactions = parseCount(reactionsText);
+  const comments = parseCount(commentsEl?.textContent);
+  const reposts = parseCount(repostsEl?.textContent);
+  if (reactions === undefined && comments === undefined && reposts === undefined) return null;
+  return { reactions: reactions ?? 0, comments: comments ?? 0, reposts: reposts ?? 0 };
+}
+
+function readEngagement(root: Element) {
+  return readEngagementNewDesign(root) ?? readEngagementClassic(root);
+}
+
+function readPostedAt(root: Element): { postedAt?: string; postedAtRaw?: string } {
+  // Classic <time datetime> first
+  const timeEl = root.querySelector('a.update-components-actor__sub-description-link time') as HTMLTimeElement | null;
+  if (timeEl?.dateTime) return { postedAt: timeEl.dateTime.slice(0, 10) };
+
+  // Classic aria-hidden span
+  const classicSpan = root.querySelector('.update-components-actor__sub-description span[aria-hidden="true"]')
+                      ?? root.querySelector('.update-components-actor__sub-description');
+  const classicText = classicSpan?.textContent?.trim() ?? '';
+  if (classicText) {
+    const clean = classicText.replace(/[•·].*$/, '').trim();
+    if (clean) return { postedAtRaw: clean };
+  }
+
+  // New design: <p> containing globe SVG; we walk manually because :has() is not supported in happy-dom.
+  const ps = root.querySelectorAll('p');
+  for (const p of ps) {
+    if (p.querySelector('svg#globe-americas-small')) {
+      const text = (p.textContent ?? '').trim();
+      const clean = text.replace(/[•·].*$/, '').trim();
+      if (clean) return { postedAtRaw: clean };
+    }
+  }
+
+  return {};
+}
+
+function readMedia(root: Element) {
+  const media: { type: 'image' | 'video'; url: string; alt?: string }[] = [];
+  const seen = new Set<string>();
+
+  for (const sel of SELECTORS.mediaImage) {
+    try {
+      for (const img of root.querySelectorAll<HTMLImageElement>(sel)) {
+        const src = img.getAttribute('src') ?? '';
+        if (!src || seen.has(src)) continue;
+        seen.add(src);
+        const alt = img.getAttribute('alt') ?? '';
+        media.push(alt ? { type: 'image', url: src, alt } : { type: 'image', url: src });
+      }
+    } catch { /* skip */ }
+  }
+  for (const sel of SELECTORS.mediaVideo) {
+    try {
+      for (const video of root.querySelectorAll<HTMLVideoElement>(sel)) {
+        const src = video.getAttribute('src') ?? video.querySelector('source')?.getAttribute('src') ?? '';
+        if (!src || seen.has(src)) continue;
+        seen.add(src);
+        media.push({ type: 'video', url: src });
+      }
+    } catch { /* skip */ }
+  }
+  return media.length ? media : undefined;
+}
+
 export function extractPost(root: Element): CapturedPost {
   const postId = readPostId(root);
   const url = canonicalUrl(postId, root);
   const author = readAuthor(root);
   const body = extractBodyText(root);
+  const engagement = readEngagement(root);
+  const { postedAt, postedAtRaw } = readPostedAt(root);
+  const media = readMedia(root);
+  const repost = detectRepost(root);
+
   return {
     postId,
     url,
     author,
     body,
     capturedAt: nowIsoLocal(),
-    type: 'post',
+    type: repost ? 'repost' : 'post',
+    ...(postedAt ? { postedAt } : {}),
+    ...(postedAtRaw ? { postedAtRaw } : {}),
+    ...(repost?.reposter ? { repostedBy: repost.reposter } : {}),
+    ...(engagement ? { engagement } : {}),
+    ...(media ? { media } : {}),
     ...(body.length === 0 ? { captureFailed: true } : {}),
   };
 }
