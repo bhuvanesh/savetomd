@@ -44,7 +44,7 @@ export interface Settings {
 
 export const DEFAULT_SETTINGS: Settings = {
   saveTarget: 'downloads',
-  filenameTemplate: '{date}-{author}-{slug}',
+  filenameTemplate: '{author}/{date}-{slug}',
   subfolder: 'SaveToMD',
   buttonVisibility: 'hover',
   includeEngagement: true,

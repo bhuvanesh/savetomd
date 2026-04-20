@@ -98,7 +98,7 @@ export function App() {
           Preview: {s.saveTarget === 'downloads' ? previewPath : baseName}
         </p>
         <p class="mt-1 text-xs text-slate-400">
-          Tokens: {'{date}'}, {'{author}'}, {'{slug}'}, {'{post-id}'}
+          Tokens: {'{date}'}, {'{author}'}, {'{slug}'}, {'{post-id}'}. Use <code class="font-mono">/</code> to nest into subfolders.
         </p>
       </section>
 
