@@ -36,8 +36,27 @@ export async function saveToClipboard(post: CapturedPost, settings: Settings): P
   }
 }
 
-// Placeholder export — Task 17 will implement this and send via SW.
 export async function saveToFolder(post: CapturedPost, settings: Settings): Promise<SaveResult> {
-  // For Task 16, folder target falls through to Downloads. Task 17 replaces this.
-  return saveToDownloads(post, settings);
+  const filename = resolveFilename(settings.filenameTemplate, post);
+  const contents = formatMarkdown(post, { includeEngagement: settings.includeEngagement });
+  let resp: { ok: boolean; reason?: 'no_handle' | 'folder_revoked' | 'write_failed'; filename?: string };
+  try {
+    resp = await chrome.runtime.sendMessage({
+      type: 'savetomd/write-to-folder',
+      filename,
+      contents,
+    });
+  } catch (err) {
+    console.error('[SaveToMD] sendMessage to SW failed', err);
+    resp = { ok: false, reason: 'write_failed' };
+  }
+  if (resp?.ok) return { ok: true, filename: resp.filename ?? filename, target: 'folder' };
+  if (resp?.reason === 'no_handle' || resp?.reason === 'folder_revoked') {
+    // SW already set the badge; fall back to Downloads.
+    const fallback = await saveToDownloads(post, settings);
+    return fallback.ok
+      ? { ok: true, filename: fallback.filename, target: 'downloads' }
+      : { ok: false, reason: 'folder_revoked', filename };
+  }
+  return { ok: false, reason: 'write_failed', filename };
 }
