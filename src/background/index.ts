@@ -47,5 +47,3 @@ chrome.commands.onCommand.addListener((command) => {
     if (id !== undefined) chrome.tabs.sendMessage(id, { type: 'savetomd/shortcut' }).catch(() => {});
   });
 });
-
-chrome.action.setTitle({ title: 'SaveToMD' }).catch(() => {});

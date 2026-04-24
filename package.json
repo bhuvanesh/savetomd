@@ -1,11 +1,16 @@
 {
   "name": "savetomd",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0",
+  "description": "Chrome extension to save LinkedIn posts as clean markdown — one click, no account, no cloud.",
+  "license": "MIT",
+  "author": "Bhuvanesh",
+  "homepage": "https://github.com/bhuvanesh/savetomd",
   "type": "module",
   "scripts": {
     "dev": "vite build --watch --mode development",
     "build": "vite build && vite build -c vite.config.content.ts",
+    "package": "npm run typecheck && npm test && npm run build && node scripts/package.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.node.json"

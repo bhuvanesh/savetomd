@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2D6CDF"/>
+      <stop offset="100%" stop-color="#1E4FB8"/>
+    </linearGradient>
+  </defs>
+  <rect x="0" y="0" width="128" height="128" rx="26" ry="26" fill="url(#bg)"/>
+  <!-- Page with folded corner -->
+  <path d="M36 28 H78 L96 46 V100 a4 4 0 0 1 -4 4 H36 a4 4 0 0 1 -4 -4 V32 a4 4 0 0 1 4 -4 z"
+        fill="#FFFFFF"/>
+  <path d="M78 28 V42 a4 4 0 0 0 4 4 H96 z" fill="#D8E4FA"/>
+  <!-- "MD" wordmark on the page -->
+  <text x="64" y="78" text-anchor="middle"
+        font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif"
+        font-weight="800" font-size="26" fill="#1E4FB8" letter-spacing="0.5">MD</text>
+  <!-- Down arrow signifying "save" -->
+  <path d="M58 86 H70 V94 H78 L64 110 L50 94 H58 Z" fill="#2D6CDF"/>
+</svg>

@@ -5,8 +5,10 @@ import { resolve, dirname } from 'node:path';
 export const manifest = {
   manifest_version: 3,
   name: 'SaveToMD',
-  version: '0.1.0',
-  description: 'Save LinkedIn posts as markdown — one click, no account, no cloud.',
+  version: '1.0.0',
+  description: 'Save LinkedIn posts as clean markdown files. One click. No account. No cloud. No telemetry.',
+  author: 'Bhuvanesh',
+  homepage_url: 'https://github.com/bhuvanesh/savetomd',
   action: { default_title: 'SaveToMD', default_popup: 'panel/index.html' },
   background: { service_worker: 'background.js', type: 'module' },
   content_scripts: [

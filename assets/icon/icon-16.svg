@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="bg16" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2D6CDF"/>
+      <stop offset="100%" stop-color="#1E4FB8"/>
+    </linearGradient>
+  </defs>
+  <rect x="0" y="0" width="128" height="128" rx="22" ry="22" fill="url(#bg16)"/>
+  <!-- Simplified page silhouette with download arrow, optimized for 16px -->
+  <path d="M32 22 H78 L100 44 V104 a6 6 0 0 1 -6 6 H32 a6 6 0 0 1 -6 -6 V28 a6 6 0 0 1 6 -6 z"
+        fill="#FFFFFF"/>
+  <path d="M78 22 V40 a4 4 0 0 0 4 4 H100 z" fill="#B9CCF0"/>
+  <!-- Big downward arrow (save) -->
+  <path d="M52 56 H76 V78 H92 L64 106 L36 78 H52 Z" fill="#1E4FB8"/>
+</svg>
